@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>在留申請 書類チェックリスト</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Hiragino Sans', 'Yu Gothic', sans-serif;
+      background: #f0f4f8;
+      color: #1a202c;
+      min-height: 100vh;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e3a5f 0%, #2d6a9f 100%);
+      color: white;
+      padding: 24px 20px 20px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.2);
+    }
+    .header h1 { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+    .header .subtitle { font-size: 12px; opacity: 0.8; margin-bottom: 14px; }
+
+    /* Overall progress */
+    .progress-wrap { background: rgba(255,255,255,0.15); border-radius: 20px; overflow: hidden; height: 8px; }
+    .progress-bar { height: 100%; background: #4ade80; border-radius: 20px; transition: width 0.4s ease; }
+    .progress-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .progress-label span { font-size: 12px; }
+    .progress-label strong { font-size: 14px; }
+
+    /* Deadline alert */
+    .deadline-bar {
+      background: #fff3cd;
+      border-left: 4px solid #f59e0b;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #92400e;
+    }
+    .deadline-bar .dates { margin-top: 6px; display: flex; gap: 16px; flex-wrap: wrap; }
+    .deadline-bar .date-item { display: flex; align-items: center; gap: 6px; }
+    .date-item .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+    /* Tabs */
+    .tabs {
+      display: flex;
+      background: white;
+      border-bottom: 2px solid #e2e8f0;
+      position: sticky;
+      top: 140px;
+      z-index: 90;
+    }
+    .tab-btn {
+      flex: 1;
+      padding: 12px 8px;
+      border: none;
+      background: none;
+      font-size: 13px;
+      font-weight: 600;
+      color: #718096;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+      margin-bottom: -2px;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { color: #2d6a9f; border-bottom-color: #2d6a9f; }
+
+    /* Content */
+    .content { padding: 16px; max-width: 640px; margin: 0 auto; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Section */
+    .section { margin-bottom: 20px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .section-header.must { background: #fee2e2; color: #991b1b; }
+    .section-header.better { background: #fef3c7; color: #92400e; }
+    .section-header .section-progress { margin-left: auto; font-size: 12px; font-weight: 500; }
+
+    /* Card */
+    .card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+
+    /* Item */
+    .item {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      padding: 14px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      transition: background 0.15s;
+      cursor: pointer;
+    }
+    .item:last-child { border-bottom: none; }
+    .item:hover { background: #f8fafc; }
+    .item.checked { background: #f0fdf4; }
+    .item.checked .item-name { color: #9ca3af; text-decoration: line-through; }
+
+    /* Checkbox */
+    .checkbox {
+      width: 22px;
+      height: 22px;
+      border: 2px solid #cbd5e0;
+      border-radius: 6px;
+      flex-shrink: 0;
+      margin-top: 1px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+    .item.checked .checkbox {
+      background: #22c55e;
+      border-color: #22c55e;
+    }
+    .checkbox::after {
+      content: '';
+      display: none;
+      width: 6px;
+      height: 10px;
+      border: 2px solid white;
+      border-top: none;
+      border-left: none;
+      transform: rotate(45deg) translateY(-1px);
+    }
+    .item.checked .checkbox::after { display: block; }
+
+    /* Item body */
+    .item-body { flex: 1; min-width: 0; }
+    .item-name { font-size: 14px; font-weight: 500; line-height: 1.4; margin-bottom: 6px; }
+    .item-meta { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 8px;
+      border-radius: 20px;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .badge.owner-husband { background: #dbeafe; color: #1d4ed8; }
+    .badge.owner-wife { background: #fce7f3; color: #be185d; }
+    .badge.owner-both { background: #dcfce7; color: #15803d; }
+    .badge.must-badge { background: #fee2e2; color: #b91c1c; }
+    .badge.better-badge { background: #fef3c7; color: #b45309; }
+
+    /* Note */
+    .item-note { font-size: 11px; color: #94a3b8; margin-top: 3px; }
+
+    /* Timing badge */
+    .badge.timing { background: #f3f4f6; color: #6b7280; }
+
+    /* Share section */
+    .share-section {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: white;
+      padding: 12px 16px;
+      border-top: 1px solid #e2e8f0;
+      box-shadow: 0 -2px 10px rgba(0,0,0,0.08);
+      display: flex;
+      gap: 10px;
+    }
+    .btn {
+      flex: 1;
+      padding: 12px;
+      border: none;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn-share {
+      background: #06c755;
+      color: white;
+    }
+    .btn-share:hover { background: #05b04a; }
+    .btn-reset {
+      background: #f1f5f9;
+      color: #64748b;
+      flex: 0 0 auto;
+      padding: 12px 16px;
+    }
+    .btn-reset:hover { background: #e2e8f0; }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: 80px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: #1a202c;
+      color: white;
+      padding: 10px 20px;
+      border-radius: 20px;
+      font-size: 13px;
+      opacity: 0;
+      transition: all 0.3s;
+      white-space: nowrap;
+      pointer-events: none;
+      z-index: 200;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* Bottom padding for fixed bar */
+    .bottom-pad { height: 72px; }
+
+    /* Legend */
+    .legend {
+      background: white;
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #4b5563; }
+
+    @media (max-width: 400px) {
+      .header h1 { font-size: 16px; }
+      .item-name { font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- Header -->
+<div class="header">
+  <h1>🗂 在留申請 書類チェックリスト</h1>
+  <div class="subtitle">妻・子供の在留資格申請 進捗管理</div>
+  <div class="progress-label">
+    <span>全体の進捗</span>
+    <strong id="overall-label">0 / 0 完了</strong>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-bar" id="overall-bar" style="width:0%"></div>
+  </div>
+</div>
+
+<!-- Deadline -->
+<div class="deadline-bar">
+  ⚠️ <strong>重要な期限</strong>
+  <div class="dates">
+    <div class="date-item"><div class="dot" style="background:#ef4444"></div>妻の更新申請：2026年5〜6月（出産前）</div>
+    <div class="date-item"><div class="dot" style="background:#f59e0b"></div>子の永住申請：出産から60日以内</div>
+    <div class="date-item"><div class="dot" style="background:#3b82f6"></div>妻の永住申請：2027年2月2日〜</div>
+  </div>
+</div>
+
+<!-- Tabs -->
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('wife')">👩 妻の在留更新申請</button>
+  <button class="tab-btn" onclick="switchTab('child')">👶 子供の在留申請（永住）</button>
+</div>
+
+<!-- Content -->
+<div class="content">
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><span class="badge owner-husband">夫</span> 夫が担当</div>
+    <div class="legend-item"><span class="badge owner-wife">妻</span> 妻が担当</div>
+    <div class="legend-item"><span class="badge owner-both">両</span> 両方</div>
+    <div class="legend-item"><span class="badge must-badge">MUST</span> 必須</div>
+    <div class="legend-item"><span class="badge better-badge">Better</span> 推奨</div>
+  </div>
+
+  <!-- Wife Tab -->
+  <div class="tab-panel active" id="tab-wife">
+
+    <div class="section">
+      <div class="section-header must">
+        🔴 MUST書類（必須）
+        <span class="section-progress" id="wife-must-progress"></span>
+      </div>
+      <div class="card" id="wife-must-list"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header better">
+        🟡 Better to Have（3年・5年獲得のため）
+        <span class="section-progress" id="wife-better-progress"></span>
+      </div>
+      <div class="card" id="wife-better-list"></div>
+    </div>
+
+  </div>
+
+  <!-- Child Tab -->
+  <div class="tab-panel" id="tab-child">
+
+    <div class="section">
+      <div class="section-header must">
+        🔴 MUST書類（必須）
+        <span class="section-progress" id="child-must-progress"></span>
+      </div>
+      <div class="card" id="child-must-list"></div>
+    </div>
+
+    <div class="section">
+      <div class="section-header better">
+        🟡 Better to Have
+        <span class="section-progress" id="child-better-progress"></span>
+      </div>
+      <div class="card" id="child-better-list"></div>
+    </div>
+
+  </div>
+
+  <div class="bottom-pad"></div>
+</div>
+
+<!-- Share bar -->
+<div class="share-section">
+  <button class="btn btn-share" onclick="shareProgress()">📤 LINEでシェア（進捗URLをコピー）</button>
+  <button class="btn btn-reset" onclick="resetAll()" title="リセット">🔄</button>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ─── Data ────────────────────────────────────────────────────────────────────
+const data = {
+  wife_must: [
+    { id:'wm1', name:'在留期間更新許可申請書（記入）', owner:'wife', ownerLabel:'妻', ownerSupport:'夫サポート', note:'入管HPでDL・最新版を使用', timing:'事前準備可' },
+    { id:'wm2', name:'写真（4cm×3cm、3ヶ月以内撮影）', owner:'wife', ownerLabel:'妻', note:'写真屋・コンビニ', timing:'5月以降に撮影' },
+    { id:'wm3', name:'パスポート（原本・窓口提示）', owner:'wife', ownerLabel:'妻', note:'有効期限を確認', timing:'確認のみ' },
+    { id:'wm4', name:'在留カード（原本・窓口提示）', owner:'wife', ownerLabel:'妻', note:'裏表確認', timing:'確認のみ' },
+    { id:'wm5', name:'住民票（世帯全員・3ヶ月以内）', owner:'husband', ownerLabel:'夫', note:'マイナンバー省略で申請', timing:'提出直前に取得' },
+    { id:'wm6', name:'婚姻証明書（中国発行）＋日本語翻訳', owner:'both', ownerLabel:'両', ownerSupport:'妻所持・夫が翻訳サポート', note:'翻訳者氏名・日付を明記', timing:'翻訳を早めに準備' },
+    { id:'wm7', name:'夫の在留カード写し（永住者）', owner:'husband', ownerLabel:'夫', note:'永住者であることの証明', timing:'事前準備可' },
+    { id:'wm8', name:'身元保証書（夫が作成・署名）', owner:'husband', ownerLabel:'夫', note:'入管HPでDL・夫のみ作成可', timing:'事前準備可' },
+    { id:'wm9', name:'夫の住民税課税証明書（最新年度）', owner:'husband', ownerLabel:'夫', note:'市区町村窓口で取得', timing:'提出直前に取得' },
+    { id:'wm10', name:'夫の住民税納税証明書（最新年度）', owner:'husband', ownerLabel:'夫', note:'滞納なしの証明', timing:'提出直前に取得' },
+  ],
+  wife_better: [
+    { id:'wb1', name:'夫の源泉徴収票（直近）', owner:'husband', ownerLabel:'夫', note:'年収の証明', timing:'会社から入手' },
+    { id:'wb2', name:'夫の在職証明書', owner:'husband', ownerLabel:'夫', note:'勤務先に依頼', timing:'早めに依頼' },
+    { id:'wb3', name:'夫の給与明細（直近3ヶ月）', owner:'husband', ownerLabel:'夫', note:'継続収入の証明', timing:'毎月保管' },
+    { id:'wb4', name:'賃貸借契約書 or 登記簿謄本', owner:'husband', ownerLabel:'夫', note:'住居安定の証明', timing:'コピーを準備' },
+    { id:'wb5', name:'母子手帳・出産予定証明書', owner:'wife', ownerLabel:'妻', note:'定住意思の強い証拠', timing:'産婦人科で入手' },
+    { id:'wb6', name:'夫の預貯金通帳写し（直近3ヶ月）', owner:'husband', ownerLabel:'夫', note:'資産・生活基盤の証明', timing:'通帳を準備' },
+    { id:'wb7', name:'健康保険証写し（夫・妻）', owner:'both', ownerLabel:'両', note:'社会保険加入の証明', timing:'各自コピー' },
+    { id:'wb8', name:'生活実態写真（家族写真・妊婦健診記録）', owner:'both', ownerLabel:'両', note:'婚姻実態の証明。A4でまとめて提出', timing:'随時収集' },
+  ],
+  child_must: [
+    { id:'cm1', name:'在留資格取得許可申請書（記入）', owner:'husband', ownerLabel:'夫', note:'親権者として夫が申請・入管HPでDL', timing:'事前にDL可' },
+    { id:'cm2', name:'写真（4cm×3cm）', owner:'both', ownerLabel:'両', note:'出産後に撮影', timing:'出産後' },
+    { id:'cm3', name:'出生証明書（病院発行）', owner:'wife', ownerLabel:'妻', note:'退院時に必ず受け取る', timing:'出産後・即日' },
+    { id:'cm4', name:'出生届受理証明書 または 住民票（子の記載あり）', owner:'husband', ownerLabel:'夫', note:'出生届提出後に市区町村で取得', timing:'出産後14日以内' },
+    { id:'cm5', name:'父（夫）の在留カード写し', owner:'husband', ownerLabel:'夫', note:'永住者であることの証明', timing:'事前準備可' },
+    { id:'cm6', name:'母（妻）の在留カード・パスポート写し', owner:'wife', ownerLabel:'妻', note:'在留状況の証明', timing:'事前準備可' },
+    { id:'cm7', name:'父母のパスポート写し', owner:'both', ownerLabel:'両', note:'身分証明', timing:'事前準備可' },
+  ],
+  child_better: [
+    { id:'cb1', name:'夫の住民税課税・納税証明書', owner:'husband', ownerLabel:'夫', note:'子を扶養できる経済力の証明', timing:'市区町村' },
+    { id:'cb2', name:'夫の在職証明書・源泉徴収票', owner:'husband', ownerLabel:'夫', note:'安定した扶養能力の証明', timing:'会社から入手' },
+    { id:'cb3', name:'世帯全員の住民票（子の記載あり）', owner:'husband', ownerLabel:'夫', note:'家族関係の証明', timing:'出産後に取得' },
+  ]
+};
+
+// ─── State ────────────────────────────────────────────────────────────────────
+const STATE_KEY = 'zairyu_checklist_v1';
+let state = {};
+
+function loadState() {
+  // URL hash takes priority (shared link)
+  if (location.hash && location.hash.length > 1) {
+    try {
+      const decoded = JSON.parse(atob(location.hash.slice(1)));
+      state = decoded;
+      history.replaceState(null, '', location.pathname); // clean URL
+      showToast('📤 シェアされた進捗を読み込みました');
+      return;
+    } catch(e) {}
+  }
+  // Fallback to localStorage
+  try {
+    const saved = localStorage.getItem(STATE_KEY);
+    if (saved) state = JSON.parse(saved);
+  } catch(e) {}
+}
+
+function saveState() {
+  localStorage.setItem(STATE_KEY, JSON.stringify(state));
+}
+
+// ─── Render ────────────────────────────────────────────────────────────────────
+function ownerClass(owner) {
+  if (owner === 'husband') return 'owner-husband';
+  if (owner === 'wife') return 'owner-wife';
+  return 'owner-both';
+}
+
+function renderList(containerId, items) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = items.map(item => `
+    <div class="item ${state[item.id] ? 'checked' : ''}" onclick="toggle('${item.id}')" id="item-${item.id}">
+      <div class="checkbox"></div>
+      <div class="item-body">
+        <div class="item-name">${item.name}</div>
+        <div class="item-meta">
+          <span class="badge ${ownerClass(item.owner)}">${item.ownerLabel}${item.ownerSupport ? '（' + item.ownerSupport + '）' : ''}</span>
+          ${item.timing ? `<span class="badge timing">⏱ ${item.timing}</span>` : ''}
+        </div>
+        ${item.note ? `<div class="item-note">📝 ${item.note}</div>` : ''}
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateProgress(listId, items, progressId) {
+  const done = items.filter(i => state[i.id]).length;
+  const total = items.length;
+  const el = document.getElementById(progressId);
+  if (el) el.textContent = `${done} / ${total}`;
+  return { done, total };
+}
+
+function updateOverall() {
+  const allItems = [...data.wife_must, ...data.wife_better, ...data.child_must, ...data.child_better];
+  const done = allItems.filter(i => state[i.id]).length;
+  const total = allItems.length;
+  document.getElementById('overall-label').textContent = `${done} / ${total} 完了`;
+  document.getElementById('overall-bar').style.width = total ? `${(done/total)*100}%` : '0%';
+}
+
+function renderAll() {
+  renderList('wife-must-list', data.wife_must);
+  renderList('wife-better-list', data.wife_better);
+  renderList('child-must-list', data.child_must);
+  renderList('child-better-list', data.child_better);
+  updateProgress('wife-must-list', data.wife_must, 'wife-must-progress');
+  updateProgress('wife-better-list', data.wife_better, 'wife-better-progress');
+  updateProgress('child-must-list', data.child_must, 'child-must-progress');
+  updateProgress('child-better-list', data.child_better, 'child-better-progress');
+  updateOverall();
+}
+
+// ─── Actions ────────────────────────────────────────────────────────────────────
+function toggle(id) {
+  state[id] = !state[id];
+  const el = document.getElementById('item-' + id);
+  if (el) el.classList.toggle('checked', !!state[id]);
+  saveState();
+  updateProgress('wife-must-list', data.wife_must, 'wife-must-progress');
+  updateProgress('wife-better-list', data.wife_better, 'wife-better-progress');
+  updateProgress('child-must-list', data.child_must, 'child-must-progress');
+  updateProgress('child-better-list', data.child_better, 'child-better-progress');
+  updateOverall();
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', (tab === 'wife' ? i===0 : i===1)));
+  document.getElementById('tab-wife').classList.toggle('active', tab === 'wife');
+  document.getElementById('tab-child').classList.toggle('active', tab === 'child');
+}
+
+function shareProgress() {
+  const encoded = btoa(JSON.stringify(state));
+  const url = `${location.origin}${location.pathname}#${encoded}`;
+  navigator.clipboard.writeText(url).then(() => {
+    showToast('✅ URLをコピーしました！LINEで送ってください');
+  }).catch(() => {
+    prompt('このURLをコピーしてLINEで送ってください：', url);
+  });
+}
+
+function resetAll() {
+  if (!confirm('全てのチェックをリセットしますか？')) return;
+  state = {};
+  saveState();
+  renderAll();
+  showToast('🔄 リセットしました');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+loadState();
+renderAll();
+</script>
+</body>
+</html>
